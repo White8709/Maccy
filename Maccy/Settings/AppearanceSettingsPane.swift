@@ -7,6 +7,7 @@ struct AppearanceSettingsPane: View {
   @Default(.popupPosition) private var popupAt
   @Default(.popupScreen) private var popupScreen
   @Default(.pinTo) private var pinTo
+  @Default(.fontSize) private var fontSize
   @Default(.imageMaxHeight) private var imageHeight
   @Default(.openPreviewAutomatically) private var openPreviewAutomatically
   @Default(.previewDelay) private var previewDelay
@@ -25,6 +26,14 @@ struct AppearanceSettingsPane: View {
     let formatter = NumberFormatter()
     formatter.minimum = 1
     formatter.maximum = 200
+    return formatter
+  }()
+
+  private let fontSizeFormatter: NumberFormatter = {
+    let formatter = NumberFormatter()
+    formatter.allowsFloats = false
+    formatter.minimum = NSNumber(value: Popup.minimumFontSize)
+    formatter.maximum = NSNumber(value: Popup.maximumFontSize)
     return formatter
   }()
 
@@ -91,6 +100,19 @@ struct AppearanceSettingsPane: View {
         .frame(width: 141, alignment: .leading)
         .help(Text("PinToTooltip", tableName: "AppearanceSettings"))
         .accessibilityLabel(Text("PinTo", tableName: "AppearanceSettings"))
+      }
+
+      Settings.Section(label: { Text("FontSize", tableName: "AppearanceSettings") }) {
+        HStack {
+          TextField("", value: $fontSize, formatter: fontSizeFormatter)
+            .frame(width: 120)
+            .help(Text("FontSizeTooltip", tableName: "AppearanceSettings"))
+            .accessibilityLabel(Text("FontSize", tableName: "AppearanceSettings"))
+          Text(verbatim: "pt")
+          Stepper("", value: $fontSize, in: Popup.minimumFontSize...Popup.maximumFontSize)
+            .labelsHidden()
+            .accessibilityLabel(Text("FontSize", tableName: "AppearanceSettings"))
+        }
       }
 
       Settings.Section(label: { Text("ImageHeight", tableName: "AppearanceSettings") }) {

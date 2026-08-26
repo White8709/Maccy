@@ -11,10 +11,11 @@ struct SearchFieldView: View {
       RoundedRectangle(cornerRadius: Popup.cornerRadius, style: .continuous)
         .fill(Color.secondary)
         .opacity(0.1)
-        .frame(height: 23)
+        .frame(height: Popup.searchFieldHeight)
 
       HStack {
         Image(systemName: "magnifyingglass")
+          .font(.body)
           .frame(width: 11, height: 11)
           .padding(.leading, 5)
           .opacity(0.8)
@@ -33,6 +34,7 @@ struct SearchFieldView: View {
             query = ""
           } label: {
             Image(systemName: "xmark.circle.fill")
+              .font(.body)
               .frame(width: 11, height: 11)
               .padding(.trailing, 5)
           }

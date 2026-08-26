@@ -1,3 +1,4 @@
+import Defaults
 import SwiftData
 import SwiftUI
 
@@ -5,6 +6,7 @@ struct ContentView: View {
   @State private var appState = AppState.shared
   @State private var modifierFlags = ModifierFlags()
   @State private var scenePhase: ScenePhase = .background
+  @Default(.fontSize) private var fontSize
 
   @FocusState private var searchFocused: Bool
 
@@ -57,6 +59,7 @@ struct ContentView: View {
       }
     }
     .animation(.easeInOut(duration: 0.2), value: appState.searchVisible)
+    .font(.system(size: CGFloat(fontSize)))
     .environment(appState)
     .environment(modifierFlags)
     .environment(\.scenePhase, scenePhase)
@@ -74,6 +77,9 @@ struct ContentView: View {
          window.identifier == NSUserInterfaceItemIdentifier(bundleIdentifier) {
         scenePhase = .background
       }
+    }
+    .onChange(of: fontSize) {
+      appState.popup.needsResize = true
     }
   }
 }

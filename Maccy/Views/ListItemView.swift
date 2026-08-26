@@ -45,6 +45,7 @@ struct ListItemView<Title: View, ID: Hashable>: View {
   @ViewBuilder var title: () -> Title
 
   @Default(.showApplicationIcons) private var showIcons
+  @Default(.fontSize) private var fontSize
   @Environment(AppState.self) private var appState
   @Environment(ModifierFlags.self) private var modifierFlags
 
@@ -93,7 +94,7 @@ struct ListItemView<Title: View, ID: Hashable>: View {
       HStack(spacing: 5) {
         if let displaySelectionIndex {
           Text(displaySelectionIndex)
-            .font(.caption)
+            .font(.system(size: CGFloat(max(Popup.minimumFontSize, fontSize - 2))))
             .frame(minWidth: 10, alignment: .center)
             .padding(3)
             .background(

@@ -36,3 +36,5 @@
 "OpenPreferencesWarning" = "";
 "ShowHexColorSwatch" = "Visa hexadecimalt färgprov";
 "ShowHexColorSwatchTooltip" = "Visa färgprov bredvid hexadecimala färgkoder.";
+"FontSize" = "Font size:";
+"FontSizeTooltip" = "Font size for popup text.\nDefault: 13 pt.";

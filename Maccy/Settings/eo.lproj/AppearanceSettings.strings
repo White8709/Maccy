@@ -36,3 +36,5 @@
 "OpenPreferencesWarning" = "";
 "ShowHexColorSwatch" = "Montri kolorspecimenon de deksesuma koloro";
 "ShowHexColorSwatchTooltip" = "Montri kolorspecimenon apud deksesumaj kolorkodoj.";
+"FontSize" = "Font size:";
+"FontSizeTooltip" = "Font size for popup text.\nDefault: 13 pt.";

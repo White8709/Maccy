@@ -190,9 +190,9 @@ class HistoryItemDecorator: Identifiable, Hashable, HasVisibility {
          let upperBound = AttributedString.Index(range.upperBound, within: attributedString) {
         switch Defaults[.highlightMatch] {
         case .bold:
-          attributedString[lowerBound..<upperBound].font = .bold(.body)()
+          attributedString[lowerBound..<upperBound].inlinePresentationIntent = .stronglyEmphasized
         case .italic:
-          attributedString[lowerBound..<upperBound].font = .italic(.body)()
+          attributedString[lowerBound..<upperBound].inlinePresentationIntent = .emphasized
         case .underline:
           attributedString[lowerBound..<upperBound].underlineStyle = .single
         default:

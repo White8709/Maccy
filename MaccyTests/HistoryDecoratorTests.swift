@@ -4,7 +4,6 @@ import Defaults
 
 @MainActor
 class HistoryItemDecoratorTests: XCTestCase {
-  let boldFont = NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)
   let savedHighlightMatch = Defaults[.highlightMatch]
   let savedImageMaxHeight = Defaults[.imageMaxHeight]
 
@@ -127,11 +126,23 @@ class HistoryItemDecoratorTests: XCTestCase {
       range(from: 8, to: 10, in: itemDecorator)
     ])
     var expectedTitle = AttributedString("foo bar baz")
-    expectedTitle[expectedTitle.range(of: "oo")!].font = .bold(.body)()
-    expectedTitle[expectedTitle.range(of: "baz")!].font = .bold(.body)()
+    expectedTitle[expectedTitle.range(of: "oo")!].inlinePresentationIntent = .stronglyEmphasized
+    expectedTitle[expectedTitle.range(of: "baz")!].inlinePresentationIntent = .stronglyEmphasized
     XCTAssertEqual(itemDecorator.attributedTitle, expectedTitle)
     itemDecorator.highlight("", [])
     XCTAssertEqual(itemDecorator.attributedTitle, nil)
+  }
+
+  func testItalicHighlightInheritsFontSize() {
+    Defaults[.highlightMatch] = .italic
+    let itemDecorator = historyItemDecorator("foo bar baz")
+    itemDecorator.highlight("random", [
+      range(from: 1, to: 2, in: itemDecorator)
+    ])
+
+    var expectedTitle = AttributedString("foo bar baz")
+    expectedTitle[expectedTitle.range(of: "oo")!].inlinePresentationIntent = .emphasized
+    XCTAssertEqual(itemDecorator.attributedTitle, expectedTitle)
   }
 
   private func historyItemDecorator(
@@ -226,5 +237,63 @@ class HistoryItemDecoratorTests: XCTestCase {
     let upperBound = item.title.index(startIndex, offsetBy: to + 1)
 
     return lowerBound..<upperBound
+  }
+}
+
+@MainActor
+final class PopupFontSizeTests: XCTestCase {
+  private var savedFontSize = 13
+
+  override func setUp() {
+    super.setUp()
+    savedFontSize = Defaults[.fontSize]
+  }
+
+  override func tearDown() {
+    Defaults[.fontSize] = savedFontSize
+    super.tearDown()
+  }
+
+  func testDefaultFontSize() {
+    Defaults.reset(.fontSize)
+    XCTAssertEqual(Defaults[.fontSize], 13)
+  }
+
+  func testItemHeightScalesWithFontSize() {
+    let baseline: CGFloat = if #available(macOS 26.0, *) { 24 } else { 22 }
+    XCTAssertEqual(Popup.itemHeight(for: 8), baseline)
+    XCTAssertGreaterThanOrEqual(Popup.itemHeight(for: 13), baseline)
+    XCTAssertGreaterThan(Popup.itemHeight(for: 32), Popup.itemHeight(for: 13))
+  }
+
+  func testMinimumPopupHeightScalesWithFontSize() {
+    let popup = AppState.shared.popup
+    Defaults[.fontSize] = 13
+    let defaultHeight = popup.minimumHeight
+    Defaults[.fontSize] = 32
+    XCTAssertGreaterThan(popup.minimumHeight, defaultHeight)
+  }
+
+  func testLargeTextPreviewUpdatesFontWithoutChangingText() throws {
+    let scrollView = LargeTextPreviewView.makeScrollView(text: "Preview", fontSize: 13)
+    let textView = try XCTUnwrap(scrollView.documentView as? NSTextView)
+    XCTAssertEqual(textView.font?.pointSize, 13)
+
+    LargeTextPreviewView.updateTextView(textView, text: "Preview", fontSize: 32)
+    XCTAssertEqual(textView.string, "Preview")
+    XCTAssertEqual(textView.font?.pointSize, 32)
+  }
+
+  func testFontSizeLocalizationKeysExist() throws {
+    let appBundle = Bundle(for: AppDelegate.self)
+    for localization in ["en", "zh-Hans", "zh-Hant", "de"] {
+      let url = try XCTUnwrap(appBundle.url(forResource: localization, withExtension: "lproj"))
+      let bundle = try XCTUnwrap(Bundle(url: url))
+      XCTAssertNotEqual(bundle.localizedString(forKey: "FontSize", value: nil, table: "AppearanceSettings"), "FontSize")
+      XCTAssertNotEqual(
+        bundle.localizedString(forKey: "FontSizeTooltip", value: nil, table: "AppearanceSettings"),
+        "FontSizeTooltip"
+      )
+    }
   }
 }

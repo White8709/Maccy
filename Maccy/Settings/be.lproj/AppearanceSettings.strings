@@ -36,3 +36,5 @@
 "ShowApplicationIcons" = "Паказаць значкі прыкладанняў";
 "ShowHexColorSwatch" = "Паказваць узор шаснаццатковага колеру";
 "ShowHexColorSwatchTooltip" = "Паказваць узор колеру побач з шаснаццатковымі кодамі колераў.";
+"FontSize" = "Font size:";
+"FontSizeTooltip" = "Font size for popup text.\nDefault: 13 pt.";

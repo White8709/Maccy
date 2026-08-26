@@ -42,6 +42,7 @@ struct ToolbarButton<Label: View>: View {
   var body: some View {
     Button(action: action) {
       label()
+        .font(.body)
     }
     .buttonStyle(.plain)
     .frame(height: 23)

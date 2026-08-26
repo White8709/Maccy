@@ -36,3 +36,5 @@
 "OpenPreferencesWarning" = "⚠️ Tekan ⌘, (cmd + koma) untuk membuka preferensi ketika footer tersembunyi.";
 "ShowHexColorSwatch" = "Tampilkan contoh warna hex";
 "ShowHexColorSwatchTooltip" = "Tampilkan contoh warna di samping kode warna hex.";
+"FontSize" = "Font size:";
+"FontSizeTooltip" = "Font size for popup text.\nDefault: 13 pt.";

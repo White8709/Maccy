@@ -36,3 +36,5 @@
 "ShowHexColorSwatchTooltip" = "Show color swatch next to hex color codes.";
 "ShowFooter" = "Show footer";
 "OpenPreferencesWarning" = "⚠️ Press ⌘, (command+comma) to open preferences when footer is hidden.";
+"FontSize" = "Font size:";
+"FontSizeTooltip" = "Font size for popup text.\nDefault: 13 pt.";

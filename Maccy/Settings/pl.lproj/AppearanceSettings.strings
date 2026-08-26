@@ -36,3 +36,5 @@
 "OpenPreferencesWarning" = "⚠️ Naciśnij ⌘, (command+comma) aby otworzyć ustawienia, kiedy stopka jest ukryta.";
 "ShowHexColorSwatch" = "Pokaż próbkę koloru hex";
 "ShowHexColorSwatchTooltip" = "Pokaż próbkę koloru obok kodów kolorów hex.";
+"FontSize" = "Font size:";
+"FontSizeTooltip" = "Font size for popup text.\nDefault: 13 pt.";

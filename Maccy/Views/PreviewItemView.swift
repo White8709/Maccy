@@ -1,4 +1,5 @@
 import AppKit
+import Defaults
 import KeyboardShortcuts
 import SwiftUI
 
@@ -6,6 +7,7 @@ struct PreviewItemView: View {
   static var largeTextThreshold = 1_000
 
   var item: HistoryItemDecorator
+  @Default(.fontSize) private var fontSize
 
   @ViewBuilder
   func previewImage(content: () -> some View) -> some View {
@@ -34,6 +36,7 @@ struct PreviewItemView: View {
                     idealHeight: HistoryItemDecorator.previewImageSize.height
                   )
                 Image(systemName: "photo.badge.exclamationmark")
+                  .font(.body)
                   .symbolRenderingMode(.multicolor)
                   .frame(alignment: .center)
               }
@@ -55,12 +58,11 @@ struct PreviewItemView: View {
       } else {
         let text = item.previewText
         if text.count >= Self.largeTextThreshold {
-          LargeTextPreviewView(text: text)
+          LargeTextPreviewView(text: text, fontSize: fontSize)
             .id("textpreview-\(item.id)")
         } else {
           ScrollView {
             Text(text)
-              .font(.body)
               .frame(maxWidth: .infinity, alignment: .leading)
           }
           .frame(maxWidth: .infinity)
@@ -113,26 +115,23 @@ struct PreviewItemView: View {
 
 struct LargeTextPreviewView: NSViewRepresentable {
   let text: String
+  let fontSize: Int
 
   func makeNSView(context: Context) -> NSScrollView {
-    return Self.makeScrollView(text: text)
+    return Self.makeScrollView(text: text, fontSize: fontSize)
   }
 
   func updateNSView(_ scrollView: NSScrollView, context: Context) {
-    guard let textView = scrollView.documentView as? NSTextView, textView.string != text else {
-      return
-    }
-
-    textView.string = text
+    guard let textView = scrollView.documentView as? NSTextView else { return }
+    Self.updateTextView(textView, text: text, fontSize: fontSize)
   }
 
-  static func makeScrollView(text: String) -> NSScrollView {
+  static func makeScrollView(text: String, fontSize: Int) -> NSScrollView {
     let textView = NSTextView(usingTextLayoutManager: true)
     textView.isEditable = false
     textView.isSelectable = false
     textView.isRichText = false
     textView.drawsBackground = false
-    textView.font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
     textView.textColor = .labelColor
     textView.textContainerInset = .zero
     textView.minSize = .zero
@@ -146,7 +145,7 @@ struct LargeTextPreviewView: NSViewRepresentable {
     textView.textContainer?.lineFragmentPadding = 0
     textView.textContainer?.widthTracksTextView = true
     textView.textContainer?.heightTracksTextView = false
-    textView.string = text
+    updateTextView(textView, text: text, fontSize: fontSize)
 
     let scrollView = NSScrollView()
     scrollView.documentView = textView
@@ -156,5 +155,16 @@ struct LargeTextPreviewView: NSViewRepresentable {
     scrollView.borderType = .noBorder
     scrollView.drawsBackground = false
     return scrollView
+  }
+
+  static func updateTextView(_ textView: NSTextView, text: String, fontSize: Int) {
+    if textView.string != text {
+      textView.string = text
+    }
+
+    let font = NSFont.systemFont(ofSize: CGFloat(fontSize))
+    if textView.font != font {
+      textView.font = font
+    }
   }
 }

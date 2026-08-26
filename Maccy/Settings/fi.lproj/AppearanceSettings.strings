@@ -33,3 +33,5 @@
 "PopupAtLastPosition" = "";
 "ShowTitleBeforeSearchField" = "";
 "OpenPreferencesWarning" = "";
+"FontSize" = "Font size:";
+"FontSizeTooltip" = "Font size for popup text.\nDefault: 13 pt.";

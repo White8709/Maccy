@@ -36,3 +36,5 @@
 "OpenPreferencesWarning" = "⚠️ Натисніть ⌘, (command+comma) щоб відкрити параметри, коли нижній колонтитул приховано.";
 "ShowHexColorSwatch" = "Показувати зразок hex-кольору";
 "ShowHexColorSwatchTooltip" = "Показувати зразок кольору поруч із hex-кодами кольорів.";
+"FontSize" = "Font size:";
+"FontSizeTooltip" = "Font size for popup text.\nDefault: 13 pt.";

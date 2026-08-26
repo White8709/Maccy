@@ -1,4 +1,4 @@
-import AppKit.NSRunningApplication
+import AppKit
 import Defaults
 import KeyboardShortcuts
 import Observation
@@ -17,6 +17,8 @@ enum PopupState {
 
 @Observable
 class Popup {
+  static let minimumFontSize = 8
+  static let maximumFontSize = 32
   static let verticalSeparatorPadding = 6.0
   static let horizontalSeparatorPadding = 6.0
   static let verticalPadding: CGFloat = 5
@@ -31,10 +33,26 @@ class Popup {
     4
   }
 
-  static let itemHeight: CGFloat = if #available(macOS 26.0, *) {
-    24
-  } else {
-    22
+  private static var defaultItemHeight: CGFloat {
+    if #available(macOS 26.0, *) {
+      return 24
+    } else {
+      return 22
+    }
+  }
+
+  static var itemHeight: CGFloat {
+    return itemHeight(for: Defaults[.fontSize])
+  }
+
+  static var searchFieldHeight: CGFloat {
+    return max(23, itemHeight)
+  }
+
+  static func itemHeight(for fontSize: Int) -> CGFloat {
+    let font = NSFont.systemFont(ofSize: CGFloat(fontSize))
+    let textHeight = ceil(font.boundingRectForFont.height) + 6
+    return max(defaultItemHeight, textHeight)
   }
 
   var needsResize = false
