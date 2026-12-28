@@ -1,13 +1,11 @@
 import AppKit
-import Defaults
 import KeyboardShortcuts
 import SwiftUI
 
 struct PreviewItemView: View {
-  static var largeTextThreshold = 1_000
+  private static let largeTextThreshold = 1_000
 
   var item: HistoryItemDecorator
-  @Default(.fontSize) private var fontSize
 
   @ViewBuilder
   func previewImage(content: () -> some View) -> some View {
@@ -36,7 +34,6 @@ struct PreviewItemView: View {
                     idealHeight: HistoryItemDecorator.previewImageSize.height
                   )
                 Image(systemName: "photo.badge.exclamationmark")
-                  .font(.body)
                   .symbolRenderingMode(.multicolor)
                   .frame(alignment: .center)
               }
@@ -56,13 +53,12 @@ struct PreviewItemView: View {
           }
         }
       } else {
-        let text = item.previewText
-        if text.count >= Self.largeTextThreshold {
-          LargeTextPreviewView(text: text, fontSize: fontSize)
+        if item.previewText.byteCount >= Self.largeTextThreshold {
+          LargeTextView(text: item.previewText.string)
             .id("textpreview-\(item.id)")
         } else {
           ScrollView {
-            Text(text)
+            Text(item.previewText.string)
               .frame(maxWidth: .infinity, alignment: .leading)
           }
           .frame(maxWidth: .infinity)
@@ -92,6 +88,13 @@ struct PreviewItemView: View {
         }
       }
 
+      if item.hasImage, let size = item.imageSize {
+        HStack(spacing: 3) {
+          Text("Size", tableName: "PreviewItemView")
+          Text(size)
+        }
+      }
+
       HStack(spacing: 3) {
         Text("FirstCopyTime", tableName: "PreviewItemView")
         Text(item.item.firstCopiedAt, style: .date)
@@ -110,61 +113,5 @@ struct PreviewItemView: View {
       }
     }
     .controlSize(.small)
-  }
-}
-
-struct LargeTextPreviewView: NSViewRepresentable {
-  let text: String
-  let fontSize: Int
-
-  func makeNSView(context: Context) -> NSScrollView {
-    return Self.makeScrollView(text: text, fontSize: fontSize)
-  }
-
-  func updateNSView(_ scrollView: NSScrollView, context: Context) {
-    guard let textView = scrollView.documentView as? NSTextView else { return }
-    Self.updateTextView(textView, text: text, fontSize: fontSize)
-  }
-
-  static func makeScrollView(text: String, fontSize: Int) -> NSScrollView {
-    let textView = NSTextView(usingTextLayoutManager: true)
-    textView.isEditable = false
-    textView.isSelectable = false
-    textView.isRichText = false
-    textView.drawsBackground = false
-    textView.textColor = .labelColor
-    textView.textContainerInset = .zero
-    textView.minSize = .zero
-    textView.maxSize = NSSize(
-      width: CGFloat.greatestFiniteMagnitude,
-      height: CGFloat.greatestFiniteMagnitude
-    )
-    textView.isVerticallyResizable = true
-    textView.isHorizontallyResizable = false
-    textView.autoresizingMask = [.width]
-    textView.textContainer?.lineFragmentPadding = 0
-    textView.textContainer?.widthTracksTextView = true
-    textView.textContainer?.heightTracksTextView = false
-    updateTextView(textView, text: text, fontSize: fontSize)
-
-    let scrollView = NSScrollView()
-    scrollView.documentView = textView
-    scrollView.hasVerticalScroller = true
-    scrollView.hasHorizontalScroller = false
-    scrollView.autohidesScrollers = true
-    scrollView.borderType = .noBorder
-    scrollView.drawsBackground = false
-    return scrollView
-  }
-
-  static func updateTextView(_ textView: NSTextView, text: String, fontSize: Int) {
-    if textView.string != text {
-      textView.string = text
-    }
-
-    let font = NSFont.systemFont(ofSize: CGFloat(fontSize))
-    if textView.font != font {
-      textView.font = font
-    }
   }
 }

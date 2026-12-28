@@ -1,3 +1,4 @@
+import AppKit.NSPasteboard
 import Foundation
 import SwiftData
 
@@ -46,6 +47,47 @@ class Storage {
       model: HistoryItemContent.self,
       where: #Predicate { $0.item == nil }
     )
+    context.processPendingChanges()
+    try context.save()
+
+    return count
+  }
+
+  func removeUnpersistableContents() throws -> Int {
+    let contents = try context.fetch(FetchDescriptor<HistoryItemContent>())
+    let unwanted = contents.filter {
+      !Clipboard.shared.isPersistable(NSPasteboard.PasteboardType($0.type))
+    }
+
+    guard !unwanted.isEmpty else {
+      return 0
+    }
+
+    unwanted.forEach(context.delete)
+    context.processPendingChanges()
+    try context.save()
+
+    return unwanted.count
+  }
+
+  // Titles stored before the sanitization in `HistoryItem.generateTitle()` may
+  // contain scalars that hang CoreText on macOS 26. Such an item makes Maccy
+  // spin at 100% CPU on every launch without ever drawing its window, so the
+  // store has to be healed before the history is first rendered.
+  // See https://github.com/p0deje/Maccy/issues/1520.
+  func sanitizeTitles() throws -> Int {
+    let items = try context.fetch(FetchDescriptor<HistoryItem>())
+    var count = 0
+
+    for item in items where item.title.containsScalarsUnsafeForTitleLayout {
+      item.title = item.title.removingScalarsUnsafeForTitleLayout()
+      count += 1
+    }
+
+    guard count > 0 else {
+      return 0
+    }
+
     context.processPendingChanges()
     try context.save()
 

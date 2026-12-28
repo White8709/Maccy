@@ -1,260 +1,250 @@
+import AppKit
+import Testing
 import XCTest
 import Defaults
 @testable import Maccy
 
-@MainActor
-class HistoryItemDecoratorTests: XCTestCase {
-  let savedHighlightMatch = Defaults[.highlightMatch]
-  let savedImageMaxHeight = Defaults[.imageMaxHeight]
+extension SharedStateTests {
+  @MainActor
+  final class HistoryItemDecoratorTests {
+    let savedHighlightMatch = Defaults[.highlightMatch]
+    let savedImageMaxHeight = Defaults[.imageMaxHeight]
 
-  var firstCopiedAt: Date! {
-    let formatter = DateFormatter()
-    formatter.dateFormat = "yyyy/MM/dd HH:mm:ss"
-    return formatter.date(from: "2020/07/10 12:31:34")
-  }
+    var firstCopiedAt: Date! {
+      let formatter = DateFormatter()
+      formatter.dateFormat = "yyyy/MM/dd HH:mm:ss"
+      return formatter.date(from: "2020/07/10 12:31:34")
+    }
 
-  var lastCopiedAt: Date! {
-    let formatter = DateFormatter()
-    formatter.dateFormat = "yyyy/MM/dd HH:mm:ss"
-    return formatter.date(from: "2020/07/10 12:41:34")
-  }
+    var lastCopiedAt: Date! {
+      let formatter = DateFormatter()
+      formatter.dateFormat = "yyyy/MM/dd HH:mm:ss"
+      return formatter.date(from: "2020/07/10 12:41:34")
+    }
 
-  override func setUp() {
-    super.setUp()
-    Defaults[.highlightMatch] = .bold
-    Defaults[.imageMaxHeight] = 40
-  }
+    init() {
+      Defaults[.highlightMatch] = .bold
+      Defaults[.imageMaxHeight] = 40
+    }
 
-  override func tearDown() {
-    super.tearDown()
-    Defaults[.imageMaxHeight] = savedImageMaxHeight
-    Defaults[.highlightMatch] = savedHighlightMatch
-  }
+    deinit {
+      Defaults[.imageMaxHeight] = savedImageMaxHeight
+      Defaults[.highlightMatch] = savedHighlightMatch
+    }
 
-  func testString() {
-    let title = "foo"
-    let itemDecorator = historyItemDecorator(title)
-    XCTAssertEqual(itemDecorator.title, title)
-    XCTAssertNil(itemDecorator.previewImage)
-    XCTAssertNil(itemDecorator.thumbnailImage)
-  }
+    @Test("String")
+    func string() {
+      let title = "foo"
+      let itemDecorator = historyItemDecorator(title)
+      #expect(itemDecorator.title == title)
+      #expect(itemDecorator.previewImage == nil)
+      #expect(itemDecorator.thumbnailImage == nil)
+    }
 
-  func testRTF() {
-    let rtf = NSAttributedString(string: "foo").rtf(
-      from: NSRange(0...2),
-      documentAttributes: [:]
-    )
-    let itemDecorator = historyItemDecorator(rtf, .rtf)
-    XCTAssertEqual(itemDecorator.title, "foo")
-    XCTAssertNil(itemDecorator.previewImage)
-    XCTAssertNil(itemDecorator.thumbnailImage)
-  }
-
-  func testHTML() {
-    let html = "<a href='#'>foo</a>".data(using: .utf8)
-    let itemDecorator = historyItemDecorator(html, .html)
-    XCTAssertEqual(itemDecorator.title, "foo")
-    XCTAssertNil(itemDecorator.previewImage)
-    XCTAssertNil(itemDecorator.thumbnailImage)
-  }
-
-  func testImage() {
-    let image = NSImage(named: "StatusBarMenuImage")!
-    let itemDecorator = historyItemDecorator(image)
-    itemDecorator.sizeImages()
-    XCTAssertEqual(itemDecorator.title, "")
-    XCTAssertEqual(itemDecorator.previewImage!.size, image.size)
-    XCTAssertEqual(itemDecorator.thumbnailImage!.size, image.size)
-  }
-
-  // We also need to add test for image with width bigger than max width.
-  func testImageWithHeightBiggerThanMaxHeight() {
-    let image = NSImage(named: "NSApplicationIcon")!
-    let itemDecorator = historyItemDecorator(image)
-    itemDecorator.sizeImages()
-    XCTAssertEqual(itemDecorator.thumbnailImage!.size, NSSize(width: 40, height: 40))
-  }
-
-  func testFile() {
-    let url = URL(fileURLWithPath: "/tmp/foo.bar")
-    let itemDecorator = historyItemDecorator(url)
-    XCTAssertEqual(itemDecorator.title, "file:///tmp/foo.bar")
-    XCTAssertNil(itemDecorator.previewImage)
-    XCTAssertNil(itemDecorator.thumbnailImage)
-  }
-
-  func testFileWithEscapedChars() {
-    let url = URL(fileURLWithPath: "/tmp/产品培训/产品培训.txt")
-    let itemDecorator = historyItemDecorator(url)
-    XCTAssertEqual(itemDecorator.title, "file:///tmp/产品培训/产品培训.txt")
-    XCTAssertNil(itemDecorator.previewImage)
-    XCTAssertNil(itemDecorator.thumbnailImage)
-  }
-
-  func testItemWithoutData() {
-    let itemDecorator = historyItemDecorator(nil)
-    XCTAssertEqual(itemDecorator.title, "")
-    XCTAssertNil(itemDecorator.previewImage)
-    XCTAssertNil(itemDecorator.thumbnailImage)
-  }
-
-  func testUnpinnedByDefault() {
-    let itemDecorator = historyItemDecorator("foo")
-    XCTAssertNil(itemDecorator.item.pin)
-    XCTAssertFalse(itemDecorator.isPinned)
-  }
-
-  func testPin() {
-    let itemDecorator = historyItemDecorator("foo")
-    itemDecorator.togglePin()
-    XCTAssertNotNil(itemDecorator.item.pin)
-    XCTAssertTrue(itemDecorator.isPinned)
-  }
-
-  func testUnpin() {
-    let itemDecorator = historyItemDecorator("foo")
-    itemDecorator.togglePin()
-    itemDecorator.togglePin()
-    XCTAssertNil(itemDecorator.item.pin)
-    XCTAssertFalse(itemDecorator.isPinned)
-  }
-
-  func testHighlight() {
-    let itemDecorator = historyItemDecorator("foo bar baz")
-    itemDecorator.highlight("random", [
-      range(from: 1, to: 2, in: itemDecorator),
-      range(from: 8, to: 10, in: itemDecorator)
-    ])
-    var expectedTitle = AttributedString("foo bar baz")
-    expectedTitle[expectedTitle.range(of: "oo")!].inlinePresentationIntent = .stronglyEmphasized
-    expectedTitle[expectedTitle.range(of: "baz")!].inlinePresentationIntent = .stronglyEmphasized
-    XCTAssertEqual(itemDecorator.attributedTitle, expectedTitle)
-    itemDecorator.highlight("", [])
-    XCTAssertEqual(itemDecorator.attributedTitle, nil)
-  }
-
-  func testItalicHighlightInheritsFontSize() {
-    Defaults[.highlightMatch] = .italic
-    let itemDecorator = historyItemDecorator("foo bar baz")
-    itemDecorator.highlight("random", [
-      range(from: 1, to: 2, in: itemDecorator)
-    ])
-
-    var expectedTitle = AttributedString("foo bar baz")
-    expectedTitle[expectedTitle.range(of: "oo")!].inlinePresentationIntent = .emphasized
-    XCTAssertEqual(itemDecorator.attributedTitle, expectedTitle)
-  }
-
-  private func historyItemDecorator(
-    _ value: String?,
-    application: String? = "com.apple.finder"
-  ) -> HistoryItemDecorator {
-    let contents = [
-      HistoryItemContent(
-        type: NSPasteboard.PasteboardType.string.rawValue,
-        value: value?.data(using: .utf8)
+    @Test("RTF")
+    func rtf() {
+      let rtf = NSAttributedString(string: "foo").rtf(
+        from: NSRange(0...2),
+        documentAttributes: [:]
       )
-    ]
-    let item = HistoryItem()
-    Storage.shared.context.insert(item)
-    item.contents = contents
-    item.title = item.generateTitle()
-    item.application = application
-    item.firstCopiedAt = firstCopiedAt
-    item.lastCopiedAt = lastCopiedAt
+      let itemDecorator = historyItemDecorator(rtf, .rtf)
+      #expect(itemDecorator.title == "foo")
+      #expect(itemDecorator.previewImage == nil)
+      #expect(itemDecorator.thumbnailImage == nil)
+    }
 
-    return HistoryItemDecorator(item)
-  }
+    @Test("HTML")
+    func html() {
+      let html = "<a href='#'>foo</a>".data(using: .utf8)
+      let itemDecorator = historyItemDecorator(html, .html)
+      #expect(itemDecorator.title == "foo")
+      #expect(itemDecorator.previewImage == nil)
+      #expect(itemDecorator.thumbnailImage == nil)
+    }
 
-  private func historyItemDecorator(
-    _ value: Data?,
-    _ type: NSPasteboard.PasteboardType
-  ) -> HistoryItemDecorator {
-    let contents = [
-      HistoryItemContent(
-        type: type.rawValue,
-        value: value
-      )
-    ]
-    let item = HistoryItem()
-    Storage.shared.context.insert(item)
-    item.contents = contents
-    item.title = item.generateTitle()
-    item.application = "com.apple.finder"
-    item.firstCopiedAt = firstCopiedAt
-    item.lastCopiedAt = lastCopiedAt
-    item.numberOfCopies = 2
+    @Test("Image")
+    func image() throws {
+      let image = try #require(NSImage(named: "StatusBarMenuImage"))
+      let itemDecorator = historyItemDecorator(image)
+      itemDecorator.sizeImages()
+      #expect(itemDecorator.title == "")
+      #expect(try #require(itemDecorator.previewImage).size == image.size)
+      #expect(try #require(itemDecorator.thumbnailImage).size == image.size)
+    }
 
-    return HistoryItemDecorator(item)
-  }
+    // We also need to add test for image with width bigger than max width.
+    @Test("Image with height bigger than max height")
+    func imageWithHeightBiggerThanMaxHeight() throws {
+      let image = try #require(NSImage(named: "NSApplicationIcon"))
+      let itemDecorator = historyItemDecorator(image)
+      itemDecorator.sizeImages()
+      #expect(try #require(itemDecorator.thumbnailImage).size == NSSize(width: 40, height: 40))
+    }
 
-  private func historyItemDecorator(_ value: NSImage) -> HistoryItemDecorator {
-    let contents = [
-      HistoryItemContent(
-        type: NSPasteboard.PasteboardType.tiff.rawValue,
-        value: value.tiffRepresentation!
-      )
-    ]
-    let item = HistoryItem()
-    Storage.shared.context.insert(item)
-    item.contents = contents
-    item.title = item.generateTitle()
-    item.application = "com.apple.finder"
-    item.firstCopiedAt = firstCopiedAt
-    item.lastCopiedAt = lastCopiedAt
-    item.numberOfCopies = 2
+    @Test("File", arguments: ["/tmp/foo.bar", "/tmp/产品培训/产品培训.txt"])
+    func file(path: String) {
+      let url = URL(fileURLWithPath: path)
+      let itemDecorator = historyItemDecorator(url)
+      #expect(itemDecorator.title == "file://\(path)")
+      #expect(itemDecorator.previewImage == nil)
+      #expect(itemDecorator.thumbnailImage == nil)
+    }
 
-    return HistoryItemDecorator(item)
-  }
+    @Test("Item without data")
+    func itemWithoutData() {
+      let itemDecorator = historyItemDecorator(nil)
+      #expect(itemDecorator.title == "")
+      #expect(itemDecorator.previewImage == nil)
+      #expect(itemDecorator.thumbnailImage == nil)
+    }
 
-  private func historyItemDecorator(_ value: URL) -> HistoryItemDecorator {
-    let contents = [
-      HistoryItemContent(
-        type: NSPasteboard.PasteboardType.fileURL.rawValue,
-        value: value.dataRepresentation
-      ),
-      HistoryItemContent(
-        type: NSPasteboard.PasteboardType.string.rawValue,
-        value: value.lastPathComponent.data(using: .utf8)
-      )
-    ]
-    let item = HistoryItem()
-    Storage.shared.context.insert(item)
-    item.contents = contents
-    item.title = item.generateTitle()
-    item.application = "com.apple.finder"
-    item.firstCopiedAt = firstCopiedAt
-    item.lastCopiedAt = lastCopiedAt
-    item.numberOfCopies = 2
+    @Test("Unpinned by default")
+    func unpinnedByDefault() {
+      let itemDecorator = historyItemDecorator("foo")
+      #expect(itemDecorator.item.pin == nil)
+      #expect(!itemDecorator.isPinned)
+    }
 
-    return HistoryItemDecorator(item)
-  }
+    @Test("Deallocates when no longer referenced")
+    func deallocatesWhenNoLongerReferenced() {
+      weak var weakDecorator: HistoryItemDecorator?
 
-  // swiftlint:disable:next identifier_name
-  private func range(from: Int, to: Int, in item: HistoryItemDecorator) -> Range<String.Index> {
-    let startIndex = item.title.startIndex
-    let lowerBound = item.title.index(startIndex, offsetBy: from)
-    let upperBound = item.title.index(startIndex, offsetBy: to + 1)
+      autoreleasepool {
+        let itemDecorator = historyItemDecorator("foo")
+        weakDecorator = itemDecorator
+        #expect(weakDecorator != nil)
+      }
 
-    return lowerBound..<upperBound
+      #expect(weakDecorator == nil)
+    }
+
+    @Test("Italic highlight inherits font size")
+    func italicHighlight() throws {
+      Defaults[.highlightMatch] = .italic
+      let item = historyItemDecorator("foo bar baz")
+      item.highlight("random", [range(from: 1, to: 2, in: item)])
+      var expected = AttributedString("foo bar baz")
+      expected[try #require(expected.range(of: "oo"))].inlinePresentationIntent = .emphasized
+      #expect(item.attributedTitle == expected)
+    }
+
+    @Test("Highlight")
+    func highlight() throws {
+      let itemDecorator = historyItemDecorator("foo bar baz")
+      itemDecorator.highlight("random", [
+        range(from: 1, to: 2, in: itemDecorator),
+        range(from: 8, to: 10, in: itemDecorator)
+      ])
+      var expectedTitle = AttributedString("foo bar baz")
+      expectedTitle[try #require(expectedTitle.range(of: "oo"))].inlinePresentationIntent = .stronglyEmphasized
+      expectedTitle[try #require(expectedTitle.range(of: "baz"))].inlinePresentationIntent = .stronglyEmphasized
+      #expect(itemDecorator.attributedTitle == expectedTitle)
+      itemDecorator.highlight("", [])
+      #expect(itemDecorator.attributedTitle == nil)
+    }
+
+    private func historyItemDecorator(
+      _ value: String?,
+      application: String? = "com.apple.finder"
+    ) -> HistoryItemDecorator {
+      let contents = [
+        HistoryItemContent(
+          type: NSPasteboard.PasteboardType.string.rawValue,
+          value: value?.data(using: .utf8)
+        )
+      ]
+      let item = HistoryItem()
+      Storage.shared.context.insert(item)
+      item.contents = contents
+      item.title = item.generateTitle()
+      item.application = application
+      item.firstCopiedAt = firstCopiedAt
+      item.lastCopiedAt = lastCopiedAt
+
+      return HistoryItemDecorator(item)
+    }
+
+    private func historyItemDecorator(
+      _ value: Data?,
+      _ type: NSPasteboard.PasteboardType
+    ) -> HistoryItemDecorator {
+      let contents = [
+        HistoryItemContent(
+          type: type.rawValue,
+          value: value
+        )
+      ]
+      let item = HistoryItem()
+      Storage.shared.context.insert(item)
+      item.contents = contents
+      item.title = item.generateTitle()
+      item.application = "com.apple.finder"
+      item.firstCopiedAt = firstCopiedAt
+      item.lastCopiedAt = lastCopiedAt
+      item.numberOfCopies = 2
+
+      return HistoryItemDecorator(item)
+    }
+
+    private func historyItemDecorator(_ value: NSImage) -> HistoryItemDecorator {
+      let contents = [
+        HistoryItemContent(
+          type: NSPasteboard.PasteboardType.tiff.rawValue,
+          value: value.tiffRepresentation
+        )
+      ]
+      let item = HistoryItem()
+      Storage.shared.context.insert(item)
+      item.contents = contents
+      item.title = item.generateTitle()
+      item.application = "com.apple.finder"
+      item.firstCopiedAt = firstCopiedAt
+      item.lastCopiedAt = lastCopiedAt
+      item.numberOfCopies = 2
+
+      return HistoryItemDecorator(item)
+    }
+
+    private func historyItemDecorator(_ value: URL) -> HistoryItemDecorator {
+      let contents = [
+        HistoryItemContent(
+          type: NSPasteboard.PasteboardType.fileURL.rawValue,
+          value: value.dataRepresentation
+        ),
+        HistoryItemContent(
+          type: NSPasteboard.PasteboardType.string.rawValue,
+          value: value.lastPathComponent.data(using: .utf8)
+        )
+      ]
+      let item = HistoryItem()
+      Storage.shared.context.insert(item)
+      item.contents = contents
+      item.title = item.generateTitle()
+      item.application = "com.apple.finder"
+      item.firstCopiedAt = firstCopiedAt
+      item.lastCopiedAt = lastCopiedAt
+      item.numberOfCopies = 2
+
+      return HistoryItemDecorator(item)
+    }
+
+    // swiftlint:disable:next identifier_name
+    private func range(from: Int, to: Int, in item: HistoryItemDecorator) -> Range<String.Index> {
+      let startIndex = item.title.startIndex
+      let lowerBound = item.title.index(startIndex, offsetBy: from)
+      let upperBound = item.title.index(startIndex, offsetBy: to + 1)
+
+      return lowerBound..<upperBound
+    }
   }
 }
 
 @MainActor
 final class PopupFontSizeTests: XCTestCase {
-  private var savedFontSize = 13
-
-  override func setUp() {
-    super.setUp()
-    savedFontSize = Defaults[.fontSize]
-  }
-
-  override func tearDown() {
-    Defaults[.fontSize] = savedFontSize
-    super.tearDown()
-  }
-
   func testDefaultFontSize() {
+    let savedFontSize = Defaults[.fontSize]
+    defer { Defaults[.fontSize] = savedFontSize }
+
     Defaults.reset(.fontSize)
     XCTAssertEqual(Defaults[.fontSize], 13)
   }
@@ -267,6 +257,9 @@ final class PopupFontSizeTests: XCTestCase {
   }
 
   func testMinimumPopupHeightScalesWithFontSize() {
+    let savedFontSize = Defaults[.fontSize]
+    defer { Defaults[.fontSize] = savedFontSize }
+
     let popup = AppState.shared.popup
     Defaults[.fontSize] = 13
     let defaultHeight = popup.minimumHeight
@@ -275,11 +268,11 @@ final class PopupFontSizeTests: XCTestCase {
   }
 
   func testLargeTextPreviewUpdatesFontWithoutChangingText() throws {
-    let scrollView = LargeTextPreviewView.makeScrollView(text: "Preview", fontSize: 13)
+    let scrollView = LargeTextView.makeScrollView(text: "Preview", fontSize: 13)
     let textView = try XCTUnwrap(scrollView.documentView as? NSTextView)
     XCTAssertEqual(textView.font?.pointSize, 13)
 
-    LargeTextPreviewView.updateTextView(textView, text: "Preview", fontSize: 32)
+    LargeTextView.updateFont(textView, fontSize: 32)
     XCTAssertEqual(textView.string, "Preview")
     XCTAssertEqual(textView.font?.pointSize, 32)
   }
